@@ -15,6 +15,7 @@ import io.mockk.verify
 import jp.cordea.closet.data.Item
 import jp.cordea.closet.data.ItemAttribute
 import jp.cordea.closet.data.ItemType
+import jp.cordea.closet.data.MeasurementUnit
 import jp.cordea.closet.repository.ItemRepository
 import jp.cordea.closet.repository.ThumbnailRepository
 import jp.cordea.closet.ui.add_item.AddItemUiState
@@ -82,6 +83,7 @@ class AddItemVieModelTest {
             every { size } returns "size"
             every { material } returns "material"
             every { tags } returns listOf("tag")
+            every { unit } returns MeasurementUnit.INCH
             every { bust } returns 1.1f
             every { length } returns 2f
             every { sleeveLength } returns 3f
@@ -126,7 +128,8 @@ class AddItemVieModelTest {
                         ItemAttribute.THIGH to "0",
                         ItemAttribute.HEAD_CIRCUMFERENCE to "0"
                     ),
-                    tags = listOf("tag")
+                    tags = listOf("tag"),
+                    unit = MeasurementUnit.INCH
                 )
             )
         } finally {
@@ -287,6 +290,7 @@ class AddItemVieModelTest {
             every { id } returns "1"
             every { imagePath } returns "path"
             every { tags } returns emptyList()
+            every { unit } returns MeasurementUnit.INCH
             every { createdAt } returns Date(1000000)
             every { asMap() } answers { callOriginal() }
         }
@@ -318,6 +322,46 @@ class AddItemVieModelTest {
             assertThat(captured.title).isEqualTo("title")
             assertThat(captured.imagePath).isEqualTo("new")
             assertThat(captured.createdAt).isEqualTo(Date(1000000))
+            assertThat(captured.unit).isEqualTo(MeasurementUnit.INCH)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `add an item in inches`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns "TOPS"
+        every { savedStateHandle.get<String>("id") } returns ""
+        coEvery { itemRepository.insert(any()) } returns Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        val results = mutableListOf<AddItemUiState>()
+        backgroundScope.launch(testDispatcher) { viewModel.state.toList(results) }
+
+        viewModel.onTextChanged(ItemAttribute.TITLE, "title")
+        viewModel.onTextChanged(ItemAttribute.BUST, "21")
+        viewModel.onUnitSelected(MeasurementUnit.INCH)
+        viewModel.onAddClicked()
+
+        try {
+            assertThat(results[4]).isEqualTo(
+                AddItemUiState.Loaded(
+                    type = ItemType.TOPS,
+                    values = mapOf(
+                        ItemAttribute.TITLE to "title",
+                        ItemAttribute.BUST to "21"
+                    ),
+                    unit = MeasurementUnit.INCH
+                )
+            )
+
+            val slot = slot<Item>()
+            coVerify(exactly = 1) { itemRepository.insert(capture(slot)) }
+            // Values are kept as entered, not converted.
+            assertThat(slot.captured.bust).isEqualTo(21f)
+            assertThat(slot.captured.unit).isEqualTo(MeasurementUnit.INCH)
         } finally {
             Dispatchers.resetMain()
         }

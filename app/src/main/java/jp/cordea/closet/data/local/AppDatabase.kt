@@ -6,7 +6,7 @@ import androidx.room.TypeConverters
 import jp.cordea.closet.data.Converters
 import jp.cordea.closet.data.Item
 
-@Database(entities = [Item::class], version = 1)
+@Database(entities = [Item::class], version = 2)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun itemDao(): ItemDao

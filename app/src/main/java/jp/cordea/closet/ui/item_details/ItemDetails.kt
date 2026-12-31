@@ -61,6 +61,7 @@ import jp.cordea.closet.R
 import jp.cordea.closet.data.ItemAttribute
 import jp.cordea.closet.ui.toIconResource
 import jp.cordea.closet.ui.toLocalizedString
+import jp.cordea.closet.ui.toShortName
 import java.text.DateFormat
 import java.util.Date
 
@@ -357,10 +358,30 @@ private fun Measurements(state: ItemDetailsUiState.Loaded, onAddClick: () -> Uni
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = stringResource(R.string.item_details_measurements),
-                style = MaterialTheme.typography.titleSmall
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.item_details_measurements),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Box(
+                    modifier = Modifier
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = state.unit.toShortName(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                }
+            }
             state.measuredAttributes.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { attribute ->

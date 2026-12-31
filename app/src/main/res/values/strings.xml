@@ -91,6 +91,14 @@
     <string name="add_item_basics">Basics</string>
     <string name="add_item_size_and_fit">Size &amp; fit</string>
     <string name="add_item_tags">Tags</string>
+    <string name="add_item_measurements_in">Measurements in %s</string>
+    <string name="add_item_unit">Measurement unit</string>
+
+    <string name="unit_cm">cm</string>
+    <string name="unit_inch">in</string>
+    <string name="unit_cm_long">centimeters</string>
+    <string name="unit_inch_long">inches</string>
+
     <string name="add_item_required">%s — required</string>
     <string name="add_item_material_placeholder" formatted="false">e.g. Linen 100%</string>
     <string name="add_item_tag_placeholder">Add a tag and press Enter</string>

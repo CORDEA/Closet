@@ -35,7 +35,9 @@ data class Item(
     @ColumnInfo(name = "knee") val knee: Float,
     @ColumnInfo(name = "thigh") val thigh: Float,
     @ColumnInfo(name = "head_circumference") val headCircumference: Float,
-    @ColumnInfo(name = "tags") val tags: List<String>
+    @ColumnInfo(name = "tags") val tags: List<String>,
+    // Added in DB version 2. Items saved before that were entered in centimeters.
+    @ColumnInfo(name = "unit", defaultValue = "CM") val unit: MeasurementUnit = MeasurementUnit.CM
 ) {
     fun asMap(): Map<ItemAttribute, String> {
         return mapOf(

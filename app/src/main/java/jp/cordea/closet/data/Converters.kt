@@ -19,6 +19,12 @@ class Converters {
     fun fromType(value: ItemType): String = value.name
 
     @TypeConverter
+    fun fromUnitString(value: String): MeasurementUnit = MeasurementUnit.valueOf(value)
+
+    @TypeConverter
+    fun fromUnit(value: MeasurementUnit): String = value.name
+
+    @TypeConverter
     fun fromListJson(value: String): List<String> = Json.decodeFromString(value)
 
     @TypeConverter

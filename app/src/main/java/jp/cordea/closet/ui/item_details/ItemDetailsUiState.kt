@@ -2,6 +2,7 @@ package jp.cordea.closet.ui.item_details
 
 import jp.cordea.closet.data.ItemAttribute
 import jp.cordea.closet.data.ItemType
+import jp.cordea.closet.data.MeasurementUnit
 import java.text.NumberFormat
 import java.util.Date
 
@@ -16,6 +17,7 @@ sealed class ItemDetailsUiState {
         val imagePath: String = "",
         val values: Map<ItemAttribute, String> = emptyMap(),
         val tags: List<String> = emptyList(),
+        val unit: MeasurementUnit = MeasurementUnit.CM,
         val isEditOpen: Boolean = false,
         val isHomeOpen: Boolean = false,
         val isDeleteDialogOpen: Boolean = false,

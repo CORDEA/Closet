@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import jp.cordea.closet.data.local.AppDatabase
+import jp.cordea.closet.data.local.MIGRATION_1_2
 import javax.inject.Singleton
 
 @Module
@@ -21,7 +22,7 @@ object AppModule {
         context,
         AppDatabase::class.java,
         "jp.cordea.closet.database"
-    ).build()
+    ).addMigrations(MIGRATION_1_2).build()
 
     @Provides
     @Singleton

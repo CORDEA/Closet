@@ -16,6 +16,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import jp.cordea.closet.data.MeasurementUnit
+import jp.cordea.closet.ui.toLongName
+import jp.cordea.closet.ui.toShortName
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -261,7 +270,30 @@ private fun Body(
             }
         }
         item {
-            Section(stringResource(R.string.add_item_size_and_fit)) {
+            Section(
+                title = stringResource(R.string.add_item_size_and_fit),
+                header = if (state.type.attributes.isEmpty()) {
+                    null
+                } else {
+                    {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.add_item_size_and_fit),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.add_item_measurements_in,
+                                    state.unit.toLongName()
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        UnitPicker(state.unit, viewModel::onUnitSelected)
+                    }
+                }
+            ) {
                 Field(
                     state,
                     ItemAttribute.SIZE,
@@ -294,7 +326,11 @@ private fun Body(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun Section(
+    title: String,
+    header: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -306,8 +342,59 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            if (header == null) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall)
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    content = header
+                )
+            }
             content()
+        }
+    }
+}
+
+@Composable
+private fun UnitPicker(selected: MeasurementUnit, onSelect: (MeasurementUnit) -> Unit) {
+    val description = stringResource(R.string.add_item_unit)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(3.dp)
+            .selectableGroup()
+            .semantics { contentDescription = description }
+    ) {
+        MeasurementUnit.entries.forEach { unit ->
+            val isSelected = unit == selected
+            Box(
+                modifier = Modifier
+                    .height(38.dp)
+                    .widthIn(min = 52.dp)
+                    .clip(RoundedCornerShape(19.dp))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent
+                    )
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(unit) }
+                    )
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = unit.toShortName(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.surfaceContainerLowest
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+            }
         }
     }
 }

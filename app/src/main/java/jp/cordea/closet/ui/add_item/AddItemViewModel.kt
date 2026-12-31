@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import jp.cordea.closet.data.Item
 import jp.cordea.closet.data.ItemAttribute
 import jp.cordea.closet.data.ItemType
+import jp.cordea.closet.data.MeasurementUnit
 import jp.cordea.closet.repository.ItemRepository
 import jp.cordea.closet.repository.ThumbnailRepository
 import jp.cordea.closet.ui.toKeyboardType
@@ -68,7 +69,8 @@ class AddItemViewModel @Inject constructor(
                         type = it.type,
                         imagePath = it.imagePath,
                         values = it.asMap(),
-                        tags = it.tags
+                        tags = it.tags,
+                        unit = it.unit
                     ) as AddItemUiState
                 }.catch {
                     emit(AddItemUiState.Failed)
@@ -83,6 +85,7 @@ class AddItemViewModel @Inject constructor(
     private val editingValues = MutableStateFlow<Map<ItemAttribute, String>?>(null)
     private val editingTags = MutableStateFlow<List<String>?>(null)
     private val editingImagePath = MutableStateFlow<String?>(null)
+    private val editingUnit = MutableStateFlow<MeasurementUnit?>(null)
 
     val state = combine(
         item,
@@ -92,8 +95,9 @@ class AddItemViewModel @Inject constructor(
         combine(
             editingValues,
             editingTags,
-            editingImagePath
-        ) { values, tags, path -> Triple(values, tags, path) }
+            editingImagePath,
+            editingUnit
+        ) { values, tags, path, unit -> Editing(values, tags, path, unit) }
     ) { item,
         hasTitleError,
         hasAddingError,
@@ -106,9 +110,10 @@ class AddItemViewModel @Inject constructor(
                 hasTitleError = hasTitleError,
                 hasAddingError = hasAddingError,
                 isHomeOpen = isHomeOpen,
-                values = editing.first ?: item.values,
-                tags = editing.second ?: item.tags,
-                imagePath = editing.third ?: item.imagePath
+                values = editing.values ?: item.values,
+                tags = editing.tags ?: item.tags,
+                imagePath = editing.imagePath ?: item.imagePath,
+                unit = editing.unit ?: item.unit
             )
         }
     }.stateIn(
@@ -207,7 +212,8 @@ class AddItemViewModel @Inject constructor(
             thigh = state.values[ItemAttribute.THIGH]?.toFloatOrNull() ?: 0f,
             headCircumference = state.values[ItemAttribute.HEAD_CIRCUMFERENCE]?.toFloatOrNull()
                 ?: 0f,
-            tags = state.tags
+            tags = state.tags,
+            unit = state.unit
         )
         viewModelScope.launch {
             runCatching {
@@ -231,6 +237,14 @@ class AddItemViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Sets the unit the measurements are entered in.
+     * Entered values are kept as they are, not converted.
+     */
+    fun onUnitSelected(unit: MeasurementUnit) {
+        editingUnit.value = unit
+    }
+
     fun onHomeOpened() {
         isHomeOpen.value = false
     }
@@ -251,3 +265,10 @@ class AddItemViewModel @Inject constructor(
         hasAddingError.value = false
     }
 }
+
+private data class Editing(
+    val values: Map<ItemAttribute, String>?,
+    val tags: List<String>?,
+    val imagePath: String?,
+    val unit: MeasurementUnit?
+)

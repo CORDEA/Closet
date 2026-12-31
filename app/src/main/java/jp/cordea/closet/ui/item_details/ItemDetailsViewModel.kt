@@ -49,7 +49,8 @@ class ItemDetailsViewModel @Inject constructor(
                     updatedAt = it.updatedAt,
                     imagePath = it.imagePath,
                     values = it.asMap(),
-                    tags = it.tags
+                    tags = it.tags,
+                    unit = it.unit
                 ) as ItemDetailsUiState
             }.catch {
                 emit(ItemDetailsUiState.Failed)
