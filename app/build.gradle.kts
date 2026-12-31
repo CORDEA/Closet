@@ -1,7 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.jetbrains.kotlin.android)
-    alias(libs.plugins.jetbrains.kotlin.kapt)
     alias(libs.plugins.dagger.hilt.android)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.serialization)
@@ -12,12 +10,16 @@ plugins {
 
 android {
     namespace = "jp.cordea.closet"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "jp.cordea.closet"
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 3
         versionName = "1.0.0"
 
@@ -54,9 +56,6 @@ android {
     buildFeatures {
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.1"
-    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -73,7 +72,7 @@ android {
     // Lets MigrationTestHelper read the schema snapshots in unit (Robolectric) tests.
     // Robolectric only sees the variant's merged assets, not test-only ones,
     // so the schemas are added to debug builds (never to release).
-    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
@@ -96,7 +95,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.dagger.hilt.android)
-    kapt(libs.dagger.hilt.compiler)
+    ksp(libs.dagger.hilt.compiler)
     implementation(libs.coil.compose)
     implementation(libs.play.services.oss.licenses)
     testImplementation(libs.junit)
