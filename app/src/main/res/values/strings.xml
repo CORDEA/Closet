@@ -57,4 +57,52 @@
     <string name="home_search_types">Types</string>
     <string name="home_search_tags">Tags</string>
     <string name="home_search_placeholder">Search in closet</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_add_item">Add item</string>
+    <string name="home_empty">Your closet is empty</string>
+    <plurals name="home_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+
+    <string name="type_select_title">What are you adding?</string>
+    <string name="type_select_body">Each type asks only for the measurements that matter.</string>
+    <string name="type_select_size_only">Size only</string>
+    <string name="type_select_more">%1$s + %2$d more</string>
+    <string name="type_select_any">Any of the %d measurements</string>
+
+    <string name="add_item_new_tops">New top</string>
+    <string name="add_item_new_outerwear">New outerwear</string>
+    <string name="add_item_new_pants">New pants</string>
+    <string name="add_item_new_skirts">New skirt</string>
+    <string name="add_item_new_dresses">New dress</string>
+    <string name="add_item_new_shoes">New shoes</string>
+    <string name="add_item_new_bags">New bag</string>
+    <string name="add_item_new_hats">New hat</string>
+    <string name="add_item_new_rings">New ring</string>
+    <string name="add_item_new_others">New item</string>
+    <string name="add_item_edit">Edit item</string>
+    <string name="add_item_save">Save</string>
+    <string name="add_item_save_item">Save item</string>
+    <string name="add_item_add_photo">Add photo</string>
+    <string name="add_item_basics">Basics</string>
+    <string name="add_item_size_and_fit">Size &amp; fit</string>
+    <string name="add_item_tags">Tags</string>
+    <string name="add_item_required">%s — required</string>
+    <string name="add_item_material_placeholder" formatted="false">e.g. Linen 100%</string>
+    <string name="add_item_tag_placeholder">Add a tag and press Enter</string>
+    <string name="add_item_remove_tag">Remove tag %s</string>
+
+    <string name="item_details_overline">%1$s · Size %2$s</string>
+    <string name="item_details_measurements">Measurements</string>
+    <string name="item_details_not_measured">%s not measured</string>
+    <string name="item_details_add">Add</string>
+    <string name="item_details_dates">Added %1$s · Updated %2$s</string>
+    <string name="item_details_edit">Edit item</string>
+    <string name="item_details_delete">Delete</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_settings">Settings</string>
 </resources>

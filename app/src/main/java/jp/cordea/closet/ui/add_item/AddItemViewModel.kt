@@ -45,6 +45,9 @@ class AddItemViewModel @Inject constructor(
     }
     private val id = savedStateHandle.get<String>("id")
 
+    /** True when adding a new item, false when editing an existing one. */
+    val isNew: Boolean get() = type != null
+
     private val retry = Channel<Unit>()
     private val hasTitleError = MutableStateFlow(false)
     private val hasAddingError = MutableStateFlow(false)

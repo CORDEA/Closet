@@ -32,6 +32,7 @@ class HomeViewModel @Inject constructor(
     private val isSearchExpanded = MutableStateFlow(false)
     private val showTypes = MutableStateFlow(false)
     private val showTags = MutableStateFlow(false)
+    private val selectedType = MutableStateFlow<ItemType?>(null)
     private val retry = Channel<Unit>()
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,7 +47,8 @@ class HomeViewModel @Inject constructor(
                         it.id,
                         it.title,
                         it.imagePath,
-                        it.tags
+                        it.tags,
+                        it.type
                     )
                 }
             }
@@ -90,7 +92,8 @@ class HomeViewModel @Inject constructor(
                     it.id,
                     it.title,
                     it.imagePath,
-                    it.tags
+                    it.tags,
+                    it.type
                 )
             }
         }.catch {
@@ -100,7 +103,9 @@ class HomeViewModel @Inject constructor(
 
     val state =
         combine(
-            items,
+            combine(items, selectedType) { items, selectedType ->
+                Pair(items, selectedType)
+            },
             combine(
                 searchQuery,
                 isSearchExpanded,
@@ -125,7 +130,8 @@ class HomeViewModel @Inject constructor(
         ) { items, search, types, tags ->
             HomeUiState(
                 state = LoadingState.LOADED,
-                items = items,
+                items = items.first,
+                selectedType = items.second,
                 searchResult = search.third,
                 searchQuery = search.first,
                 isSearchExpanded = search.second,
@@ -156,6 +162,10 @@ class HomeViewModel @Inject constructor(
 
     fun onSearchQueryChanged(query: String) {
         searchQuery.value = query
+    }
+
+    fun onTypeFilterSelected(type: ItemType?) {
+        selectedType.value = type
     }
 
     fun onTypesClicked() {

@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import jp.cordea.closet.data.Item
+import jp.cordea.closet.data.ItemType
 import jp.cordea.closet.repository.ItemRepository
 import jp.cordea.closet.repository.ItemTypeRepository
 import jp.cordea.closet.repository.TagRepository
@@ -51,12 +52,14 @@ class HomeViewModelTest {
             every { title } returns "title1"
             every { imagePath } returns "image1"
             every { tags } returns listOf("tag1")
+            every { type } returns ItemType.TOPS
         }
         val item2 = mockk<Item> {
             every { id } returns "2"
             every { title } returns "title2"
             every { imagePath } returns "image2"
             every { tags } returns listOf("tag2")
+            every { type } returns ItemType.BAGS
         }
         coEvery { itemRepository.findAll() } returns listOf(item1, item2)
 
@@ -69,8 +72,8 @@ class HomeViewModelTest {
             assertThat(results[0].state).isEqualTo(LoadingState.LOADING)
             assertThat(results[1].items).isEqualTo(
                 listOf(
-                    HomeItem("1", "title1", "image1", listOf("tag1")),
-                    HomeItem("2", "title2", "image2", listOf("tag2")),
+                    HomeItem("1", "title1", "image1", listOf("tag1"), ItemType.TOPS),
+                    HomeItem("2", "title2", "image2", listOf("tag2"), ItemType.BAGS),
                 )
             )
         } finally {

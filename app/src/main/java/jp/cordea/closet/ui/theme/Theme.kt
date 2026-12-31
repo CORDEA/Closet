@@ -17,22 +17,39 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Brown200,
+    primary = Brown600,
+    onPrimary = White,
     primaryContainer = Pink100,
-    secondary = Pink200,
-    tertiary = Pink50,
-    outline = Brown100,
-    surface = Pink50,
-    surfaceVariant = Brown50,
-    outlineVariant = Black100,
-    background = Black50
+    onPrimaryContainer = Ink,
+    secondary = Brown600,
+    onSecondary = White,
+    secondaryContainer = Pink100,
+    onSecondaryContainer = Ink,
+    tertiary = Brown100,
+    background = Paper,
+    onBackground = Ink,
+    surface = Paper,
+    onSurface = Ink,
+    surfaceVariant = Sand100,
+    onSurfaceVariant = InkMuted,
+    surfaceContainerLowest = White,
+    surfaceContainerLow = White,
+    surfaceContainer = White,
+    surfaceContainerHigh = White,
+    surfaceContainerHighest = Sand100,
+    outline = Sand300,
+    outlineVariant = Sand200,
+    error = Red700,
+    errorContainer = Red50,
+    onErrorContainer = Red700,
 )
 
 @Composable
 fun ClosetTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // Dynamic color is available on Android 12+.
+    // Disabled by default so that the Closet palette is applied.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -49,8 +66,9 @@ fun ClosetTheme(
         colorScheme = colorScheme,
         typography = Typography,
         shapes = Shapes(
+            small = RoundedCornerShape(12.dp),
             medium = RoundedCornerShape(16.dp),
-            large = RoundedCornerShape(12.dp),
+            large = RoundedCornerShape(20.dp),
         ),
         content = content
     )

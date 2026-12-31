@@ -2,6 +2,7 @@ package jp.cordea.closet.ui.item_details
 
 import jp.cordea.closet.data.ItemAttribute
 import jp.cordea.closet.data.ItemType
+import java.text.NumberFormat
 import java.util.Date
 
 sealed class ItemDetailsUiState {
@@ -25,6 +26,20 @@ sealed class ItemDetailsUiState {
 
         val showDescription: Boolean
             get() = values.getOrDefault(ItemAttribute.DESCRIPTION, "").isNotBlank()
+
+        /** Measurements of this type that have a value. 0 is stored for "not measured". */
+        val measuredAttributes: List<ItemAttribute>
+            get() = type.attributes.filter { isMeasured(it) }
+
+        val unmeasuredAttributes: List<ItemAttribute>
+            get() = type.attributes.filterNot { isMeasured(it) }
+
+        private fun isMeasured(attribute: ItemAttribute): Boolean {
+            val value = values[attribute]
+            if (value.isNullOrBlank()) return false
+            val number = runCatching { NumberFormat.getInstance().parse(value) }.getOrNull()
+            return number == null || number.toDouble() != 0.0
+        }
     }
 
     data object Failed : ItemDetailsUiState()
