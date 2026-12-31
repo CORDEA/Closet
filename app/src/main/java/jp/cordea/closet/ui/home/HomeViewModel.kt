@@ -27,7 +27,6 @@ class HomeViewModel @Inject constructor(
     private val tagRepository: TagRepository
 ) : ViewModel() {
     private val searchQuery = MutableStateFlow("")
-    private val isSearchExpanded = MutableStateFlow(false)
     private val showTypes = MutableStateFlow(false)
     private val showTags = MutableStateFlow(false)
     private val selectedType = MutableStateFlow<ItemType?>(null)
@@ -119,14 +118,8 @@ class HomeViewModel @Inject constructor(
             combine(items, selectedType) { items, selectedType ->
                 Pair(items, selectedType)
             },
-            combine(
-                searchQuery,
-                isSearchExpanded,
-                searchResult
-            ) { searchQuery,
-                isSearchExpanded,
-                searchResult ->
-                Triple(searchQuery, isSearchExpanded, searchResult)
+            combine(searchQuery, searchResult) { searchQuery, searchResult ->
+                Pair(searchQuery, searchResult)
             },
             combine(
                 types,
@@ -146,9 +139,8 @@ class HomeViewModel @Inject constructor(
                 state = LoadingState.LOADED,
                 items = loadedItems,
                 selectedType = items.second,
-                searchResult = search.third,
+                searchResult = search.second,
                 searchQuery = search.first,
-                isSearchExpanded = search.second,
                 tags = tags.first,
                 showTags = tags.second,
                 types = types.first,
@@ -166,10 +158,6 @@ class HomeViewModel @Inject constructor(
 
     fun onDeleted() {
         onReload()
-    }
-
-    fun onSearchExpanded(expanded: Boolean) {
-        isSearchExpanded.value = expanded
     }
 
     fun onSearchQueryChanged(query: String) {

@@ -6,7 +6,6 @@ data class HomeUiState(
     val state: LoadingState,
     val items: List<HomeItem> = emptyList(),
     val searchResult: List<HomeItem> = emptyList(),
-    val isSearchExpanded: Boolean = false,
     val searchQuery: String = "",
     val tags: Map<String, Boolean> = emptyMap(),
     val types: Map<ItemType, Boolean> = emptyMap(),

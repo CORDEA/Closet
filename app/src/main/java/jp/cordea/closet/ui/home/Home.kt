@@ -1,7 +1,5 @@
 package jp.cordea.closet.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -58,6 +55,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -100,13 +106,11 @@ fun Home(navController: NavController, viewModel: HomeViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(modifier = Modifier.statusBarsPadding()) {
-                AnimatedVisibility(visible = !state.isSearchExpanded) {
-                    Header(
-                        itemCount = state.items.size,
-                        showCount = state.state == LoadingState.LOADED,
-                        onSettingsClick = { navController.navigate("settings") }
-                    )
-                }
+                Header(
+                    itemCount = state.items.size,
+                    showCount = state.state == LoadingState.LOADED,
+                    onSettingsClick = { navController.navigate("settings") }
+                )
                 Search(navController, viewModel, state)
             }
         },
@@ -236,60 +240,66 @@ private fun Header(itemCount: Int, showCount: Boolean, onSettingsClick: () -> Un
     }
 }
 
+/**
+ * The collapsed search bar, and the full-screen search shown when it is expanded.
+ * The query lives in the text field and is passed on to the ViewModel, which searches with it;
+ * whether the search is expanded lives in [SearchBarState] and survives configuration changes.
+ */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 private fun Search(navController: NavController, viewModel: HomeViewModel, state: HomeUiState) {
-    val padding by animateDpAsState(
-        if (state.isSearchExpanded) 0.dp else 20.dp,
-        label = "Search bar"
+    val searchBarState = rememberSearchBarState()
+    val textFieldState = rememberTextFieldState(initialText = state.searchQuery)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .collect(viewModel::onSearchQueryChanged)
+    }
+    val colors = SearchBarDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
     )
-    SearchBar(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = padding)
-            .then(
-                if (state.isSearchExpanded) {
-                    Modifier
-                } else {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                }
-            ),
-        windowInsets = WindowInsets(0),
-        colors = SearchBarDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        ),
-        inputField = {
-            SearchBarDefaults.InputField(
-                query = state.searchQuery,
-                onQueryChange = viewModel::onSearchQueryChanged,
-                onSearch = { viewModel.onSearchExpanded(true) },
-                expanded = state.isSearchExpanded,
-                onExpandedChange = viewModel::onSearchExpanded,
-                placeholder = {
-                    Text(stringResource(R.string.home_search_placeholder))
-                },
-                leadingIcon = {
-                    if (state.isSearchExpanded) {
-                        IconButton(onClick = {
-                            viewModel.onSearchExpanded(false)
-                            viewModel.onSearchQueryChanged("")
-                        }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = stringResource(R.string.action_close)
-                            )
-                        }
-                    } else {
+    val inputField = @Composable {
+        SearchBarDefaults.InputField(
+            textFieldState = textFieldState,
+            searchBarState = searchBarState,
+            // Results update as the query is typed.
+            onSearch = {},
+            placeholder = {
+                Text(stringResource(R.string.home_search_placeholder))
+            },
+            leadingIcon = {
+                if (searchBarState.currentValue == SearchBarValue.Expanded) {
+                    IconButton(onClick = {
+                        textFieldState.clearText()
+                        scope.launch { searchBarState.animateToCollapsed() }
+                    }) {
                         Icon(
-                            Icons.Default.Search,
-                            contentDescription = null
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.action_close)
                         )
                     }
+                } else {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null
+                    )
                 }
-            )
-        },
-        expanded = state.isSearchExpanded,
-        onExpandedChange = viewModel::onSearchExpanded
+            }
+        )
+    }
+    SearchBar(
+        state = searchBarState,
+        inputField = inputField,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+        colors = colors
+    )
+    ExpandedFullScreenSearchBar(
+        state = searchBarState,
+        inputField = inputField,
+        colors = colors
     ) {
         if (state.showTags) {
             TagsController(
