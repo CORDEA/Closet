@@ -48,7 +48,7 @@ private val LightColorScheme = lightColorScheme(
 fun ClosetTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+.
-    // Disabled by default so that the Closet palette is applied.
+    // Off by default so that the Closet palette is applied; users can opt in from Settings.
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

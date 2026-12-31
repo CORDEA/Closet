@@ -52,7 +52,10 @@
     <string name="item_details_delete_positive_button">Delete</string>
     <string name="item_details_delete_negative_button">Cancel</string>
 
+    <string name="settings_title">Settings</string>
     <string name="settings_oss">Open source licenses</string>
+    <string name="settings_dynamic_color">Use device colors</string>
+    <string name="settings_dynamic_color_body">Match your wallpaper colors instead of the Closet palette</string>
 
     <string name="home_search_types">Types</string>
     <string name="home_search_tags">Tags</string>
