@@ -69,6 +69,14 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+android {
+    // Lets MigrationTestHelper read the schema snapshots in unit (Robolectric) tests.
+    // Robolectric only sees the variant's merged assets, not test-only ones,
+    // so the schemas are added to debug builds (never to release).
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -98,6 +106,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.mockk)
     testImplementation(libs.truth)
+    testImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
