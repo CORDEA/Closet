@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     id("com.google.android.gms.oss-licenses-plugin")
 }
 
@@ -61,6 +62,11 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+room {
+    // Room schema snapshots, one JSON file per DB version. Commit them.
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
