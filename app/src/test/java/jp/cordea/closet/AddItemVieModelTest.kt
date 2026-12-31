@@ -7,11 +7,11 @@ import com.google.common.truth.Truth.assertThat
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import io.mockk.slot
-import io.mockk.verify
 import jp.cordea.closet.data.Item
 import jp.cordea.closet.data.ItemAttribute
 import jp.cordea.closet.data.ItemType
@@ -231,7 +231,7 @@ class AddItemVieModelTest {
         Dispatchers.setMain(testDispatcher)
         every { savedStateHandle.get<String>("type") } returns "OUTERWEAR"
         every { savedStateHandle.get<String>("id") } returns ""
-        every {
+        coEvery {
             thumbnailRepository.insert(Uri.parse("https://example.com"))
         } throws IllegalArgumentException()
 
@@ -272,7 +272,7 @@ class AddItemVieModelTest {
                 )
             )
 
-            verify(exactly = 0) { thumbnailRepository.delete(any()) }
+            coVerify(exactly = 0) { thumbnailRepository.delete(any()) }
         } finally {
             Dispatchers.resetMain()
         }
@@ -295,12 +295,14 @@ class AddItemVieModelTest {
             every { asEditableMap() } answers { callOriginal() }
         }
         coEvery { itemRepository.find("1") } returns item
-        every {
+        coEvery {
             thumbnailRepository.insert(Uri.parse("https://example.com"))
         } returns "new"
-        every {
+        coEvery {
             thumbnailRepository.delete("path")
         } throws IllegalArgumentException()
+        // The old photo is deleted only after the item is saved.
+        coEvery { itemRepository.update(any()) } returns Unit
 
         val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
         val results = mutableListOf<AddItemUiState>()
@@ -313,7 +315,7 @@ class AddItemVieModelTest {
         try {
             assertThat(results).hasSize(5)
 
-            verify(exactly = 1) { thumbnailRepository.delete(any()) }
+            coVerify(exactly = 1) { thumbnailRepository.delete("path") }
 
             val slot = slot<Item>()
             coVerify(exactly = 1) { itemRepository.update(capture(slot)) }
@@ -433,6 +435,61 @@ class AddItemVieModelTest {
             val slot = slot<Item>()
             coVerify(exactly = 1) { itemRepository.insert(capture(slot)) }
             assertThat(slot.captured.bust).isEqualTo(12.5f)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `a failed save keeps the old photo and deletes the new copy`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns ""
+        every { savedStateHandle.get<String>("id") } returns "1"
+        coEvery { itemRepository.find("1") } returns testItem(id = "1").copy(imagePath = "old")
+        coEvery { itemRepository.update(any()) } throws IllegalStateException()
+        coEvery { thumbnailRepository.insert(any()) } returns "new"
+        coEvery { thumbnailRepository.delete(any()) } returns Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onImageSelected(Uri.parse("https://example.com"))
+        viewModel.onAddClicked()
+
+        try {
+            coVerify(exactly = 1) { thumbnailRepository.delete("new") }
+            coVerify(exactly = 0) { thumbnailRepository.delete("old") }
+            assertThat((viewModel.state.value as AddItemUiState.Loaded).isHomeOpen).isFalse()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `a successful save deletes the old photo after the update`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns ""
+        every { savedStateHandle.get<String>("id") } returns "1"
+        coEvery { itemRepository.find("1") } returns testItem(id = "1").copy(imagePath = "old")
+        coEvery { itemRepository.update(any()) } returns Unit
+        coEvery { thumbnailRepository.insert(any()) } returns "new"
+        coEvery { thumbnailRepository.delete(any()) } returns Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onImageSelected(Uri.parse("https://example.com"))
+        viewModel.onAddClicked()
+
+        try {
+            coVerifyOrder {
+                thumbnailRepository.insert(any())
+                itemRepository.update(match { it.imagePath == "new" })
+                thumbnailRepository.delete("old")
+            }
+            coVerify(exactly = 0) { thumbnailRepository.delete("new") }
         } finally {
             Dispatchers.resetMain()
         }

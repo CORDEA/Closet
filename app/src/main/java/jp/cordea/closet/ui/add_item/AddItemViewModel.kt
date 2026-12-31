@@ -171,24 +171,9 @@ class AddItemViewModel @Inject constructor(
             return
         }
         hasTitleError.value = false
-        val oldImagePath = initialItem?.imagePath
-        var newImagePath = oldImagePath ?: ""
+        val initialItem = initialItem
+        val oldImagePath = initialItem?.imagePath ?: ""
         val thumbnail = thumbnail
-        if (thumbnail != null) {
-            runCatching {
-                newImagePath = thumbnailRepository.insert(thumbnail)
-            }.onFailure {
-                hasAddingError.value = true
-                return
-            }
-            if (oldImagePath != null) {
-                runCatching {
-                    thumbnailRepository.delete(oldImagePath)
-                }.onFailure {
-                    // TODO
-                }
-            }
-        }
         val item = Item(
             id = initialItem?.id ?: UUID.randomUUID().toString(),
             title = title,
@@ -196,7 +181,7 @@ class AddItemViewModel @Inject constructor(
             createdAt = initialItem?.createdAt ?: Date(),
             updatedAt = Date(),
             type = state.type,
-            imagePath = newImagePath,
+            imagePath = oldImagePath,
             material = state.values[ItemAttribute.MATERIAL] ?: "",
             size = state.values[ItemAttribute.SIZE] ?: "",
             bust = state.values[ItemAttribute.BUST]?.toFloatOrNull() ?: 0f,
@@ -222,20 +207,41 @@ class AddItemViewModel @Inject constructor(
         )
         isSaving = true
         viewModelScope.launch {
+            // Copy the new photo first (off the main thread), but delete the old one only once
+            // the item points at the new one, so that a failed save never loses a photo.
+            val newImagePath = if (thumbnail == null) {
+                null
+            } else {
+                runCatching { thumbnailRepository.insert(thumbnail) }.getOrElse {
+                    onSaveFailed()
+                    return@launch
+                }
+            }
+            val saving = if (newImagePath == null) item else item.copy(imagePath = newImagePath)
             runCatching {
                 if (initialItem == null) {
-                    itemRepository.insert(item)
+                    itemRepository.insert(saving)
                 } else {
-                    itemRepository.update(item)
+                    itemRepository.update(saving)
                 }
             }.onFailure {
-                isSaving = false
-                hasAddingError.value = true
+                // The item still points at the old photo; drop the unused copy.
+                newImagePath?.let { runCatching { thumbnailRepository.delete(it) } }
+                onSaveFailed()
             }.onSuccess {
+                if (newImagePath != null) {
+                    // A leftover file is harmless, so a failure here is not shown.
+                    runCatching { thumbnailRepository.delete(oldImagePath) }
+                }
                 // isSaving stays true: the screen is closing.
                 isHomeOpen.value = true
             }
         }
+    }
+
+    private fun onSaveFailed() {
+        isSaving = false
+        hasAddingError.value = true
     }
 
     fun onImageSelected(uri: Uri?) {

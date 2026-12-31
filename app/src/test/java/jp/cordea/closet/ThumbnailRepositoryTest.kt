@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import jp.cordea.closet.repository.ThumbnailRepository
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -16,7 +17,7 @@ class ThumbnailRepositoryTest {
     private val repository = ThumbnailRepository(context)
 
     @Test
-    fun `delete removes a thumbnail saved by insert`() {
+    fun `delete removes a thumbnail saved by insert`() = runTest {
         val source = File(context.cacheDir, "source.jpg").apply { writeText("image") }
 
         val path = repository.insert(Uri.fromFile(source))
@@ -27,7 +28,7 @@ class ThumbnailRepositoryTest {
     }
 
     @Test
-    fun `delete ignores files outside the files directory`() {
+    fun `delete ignores files outside the files directory`() = runTest {
         val other = File(context.cacheDir, "other.jpg").apply { writeText("image") }
 
         repository.delete(other.absolutePath)
