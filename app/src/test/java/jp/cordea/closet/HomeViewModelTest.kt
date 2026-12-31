@@ -128,4 +128,26 @@ class HomeViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `reload refreshes the tags too`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        coEvery { itemRepository.findAll() } returns emptyList()
+        coEvery { tagRepository.findAll() } returns listOf("summer") andThen listOf("summer", "linen")
+
+        val viewModel = HomeViewModel(itemRepository, itemTypeRepository, tagRepository)
+        val results = mutableListOf<HomeUiState>()
+        backgroundScope.launch(testDispatcher) { viewModel.state.toList(results) }
+
+        try {
+            assertThat(results.last().tags.keys).containsExactly("summer")
+
+            viewModel.onAdded()
+
+            assertThat(results.last().tags.keys).containsExactly("summer", "linen")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 }

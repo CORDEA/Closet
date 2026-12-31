@@ -9,7 +9,6 @@ import jp.cordea.closet.repository.ItemRepository
 import jp.cordea.closet.repository.ItemTypeRepository
 import jp.cordea.closet.repository.TagRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -17,10 +16,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 @HiltViewModel
@@ -34,12 +31,16 @@ class HomeViewModel @Inject constructor(
     private val showTypes = MutableStateFlow(false)
     private val showTags = MutableStateFlow(false)
     private val selectedType = MutableStateFlow<ItemType?>(null)
-    private val retry = Channel<Unit>()
+
+    /**
+     * Bumped by [onReload]. Items, tags and search results all load again on each change,
+     * so that none of them is stale after an item is added or deleted.
+     */
+    private val reload = MutableStateFlow(0)
 
     /** null when loading failed. Errors are caught per load so that [onReload] can retry. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val items = retry.receiveAsFlow()
-        .onStart { emit(Unit) }
+    private val items = reload
         .flatMapLatest {
             flow {
                 emit(itemRepository.findAll())
@@ -68,10 +69,13 @@ class HomeViewModel @Inject constructor(
         allTypes.associateWith { selectedTypes.contains(it) }
     }
 
-    private val allTags = flow {
-        emit(tagRepository.findAll())
-    }.catch {
-        emit(emptyList())
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val allTags = reload.flatMapLatest {
+        flow {
+            emit(tagRepository.findAll())
+        }.catch {
+            emit(emptyList())
+        }
     }
     private val selectedTags = MutableStateFlow<List<String>>(emptyList())
     private val tags = combine(allTags, selectedTags) { allTags, selectedTags ->
@@ -79,13 +83,18 @@ class HomeViewModel @Inject constructor(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val searchResult = combine(searchQuery, types, tags) { searchQuery, types, tags ->
+    private val searchResult = combine(
+        reload,
+        searchQuery,
+        types,
+        tags
+    ) { _, searchQuery, types, tags ->
         Triple(searchQuery, types, tags)
     }.flatMapLatest {
         flow {
             emit(
                 itemRepository.findBy(
-                    "%${it.first}%",
+                    it.first,
                     it.second.filter { it.value }.keys,
                     it.third.filter { it.value }.keys
                 )
@@ -204,8 +213,6 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onReload() {
-        viewModelScope.launch {
-            retry.send(Unit)
-        }
+        reload.update { it + 1 }
     }
 }

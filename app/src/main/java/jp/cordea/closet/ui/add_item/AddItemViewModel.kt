@@ -127,7 +127,7 @@ class AddItemViewModel @Inject constructor(
     private var isSaving = false
 
     fun onTextChanged(attribute: ItemAttribute, input: String) {
-        val isNumber = attribute.toKeyboardType() == KeyboardType.Number
+        val isNumber = attribute.toKeyboardType() == KeyboardType.Decimal
         // Keyboards in many locales type "," as the decimal separator. Keep "." so it parses.
         val value = if (isNumber) input.replace(',', '.') else input
         if (isNumber && value.isNotEmpty() && value.toDoubleOrNull() == null) {
@@ -150,11 +150,11 @@ class AddItemViewModel @Inject constructor(
         }
         val state = state.value
         require(state is AddItemUiState.Loaded)
-        val tag = state.values[ItemAttribute.TAG]
-        if (tag.isNullOrBlank() || tag in state.tags) {
+        val tags = state.tagsWithPending()
+        if (tags == state.tags) {
             return
         }
-        editingTags.value = state.tags + listOf(tag)
+        editingTags.value = tags
         editingValues.value = state.values.toMutableMap().also {
             it[ItemAttribute.TAG] = ""
         }
@@ -202,7 +202,8 @@ class AddItemViewModel @Inject constructor(
             thigh = state.values[ItemAttribute.THIGH]?.toFloatOrNull() ?: 0f,
             headCircumference = state.values[ItemAttribute.HEAD_CIRCUMFERENCE]?.toFloatOrNull()
                 ?: 0f,
-            tags = state.tags,
+            // A tag still in the field is saved too, not dropped.
+            tags = state.tagsWithPending(),
             unit = state.unit
         )
         isSaving = true
@@ -278,6 +279,12 @@ class AddItemViewModel @Inject constructor(
     fun onAddingErrorShown() {
         hasAddingError.value = false
     }
+}
+
+/** [AddItemUiState.Loaded.tags] plus the tag typed in the field, if it is a new one. */
+private fun AddItemUiState.Loaded.tagsWithPending(): List<String> {
+    val tag = values[ItemAttribute.TAG]?.trim()
+    return if (tag.isNullOrEmpty() || tag in tags) tags else tags + tag
 }
 
 private data class Editing(

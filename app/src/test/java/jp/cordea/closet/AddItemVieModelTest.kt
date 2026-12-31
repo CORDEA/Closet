@@ -113,20 +113,20 @@ class AddItemVieModelTest {
                         ItemAttribute.SIZE to "size",
                         ItemAttribute.BUST to "1.1",
                         ItemAttribute.LENGTH to "2",
-                        ItemAttribute.HEIGHT to "0",
-                        ItemAttribute.WIDTH to "0",
-                        ItemAttribute.DEPTH to "0",
-                        ItemAttribute.WAIST to "0",
-                        ItemAttribute.HIP to "0",
+                        ItemAttribute.HEIGHT to "",
+                        ItemAttribute.WIDTH to "",
+                        ItemAttribute.DEPTH to "",
+                        ItemAttribute.WAIST to "",
+                        ItemAttribute.HIP to "",
                         ItemAttribute.SLEEVE_LENGTH to "3",
                         ItemAttribute.SHOULDER_WIDTH to "4",
                         ItemAttribute.NECK_SIZE to "5",
-                        ItemAttribute.INSEAM to "0",
-                        ItemAttribute.RISE to "0",
-                        ItemAttribute.LEG_OPENING to "0",
-                        ItemAttribute.KNEE to "0",
-                        ItemAttribute.THIGH to "0",
-                        ItemAttribute.HEAD_CIRCUMFERENCE to "0"
+                        ItemAttribute.INSEAM to "",
+                        ItemAttribute.RISE to "",
+                        ItemAttribute.LEG_OPENING to "",
+                        ItemAttribute.KNEE to "",
+                        ItemAttribute.THIGH to "",
+                        ItemAttribute.HEAD_CIRCUMFERENCE to ""
                     ),
                     tags = listOf("tag"),
                     unit = MeasurementUnit.INCH
@@ -490,6 +490,34 @@ class AddItemVieModelTest {
                 thumbnailRepository.delete("old")
             }
             coVerify(exactly = 0) { thumbnailRepository.delete("new") }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `a tag left in the field is saved, trimmed`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns "TOPS"
+        every { savedStateHandle.get<String>("id") } returns ""
+        coEvery { itemRepository.insert(any()) } returns Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onTextChanged(ItemAttribute.TITLE, "title")
+        viewModel.onTextChanged(ItemAttribute.TAG, " summer ")
+        viewModel.onTextSubmitted(ItemAttribute.TAG)
+        viewModel.onTextChanged(ItemAttribute.TAG, "summer")
+        viewModel.onTextSubmitted(ItemAttribute.TAG)
+        viewModel.onTextChanged(ItemAttribute.TAG, "linen ")
+        viewModel.onAddClicked()
+
+        try {
+            val slot = slot<Item>()
+            coVerify(exactly = 1) { itemRepository.insert(capture(slot)) }
+            assertThat(slot.captured.tags).containsExactly("summer", "linen").inOrder()
         } finally {
             Dispatchers.resetMain()
         }

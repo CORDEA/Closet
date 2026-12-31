@@ -13,13 +13,17 @@ class Converters {
     fun fromDate(value: Date): Long = value.time
 
     @TypeConverter
-    fun fromTypeString(value: String): ItemType = ItemType.valueOf(value)
+    // Unknown names (e.g. from a newer version, restored from a backup) fall back
+    // instead of failing every query that reads the item.
+    fun fromTypeString(value: String): ItemType =
+        ItemType.entries.firstOrNull { it.name == value } ?: ItemType.OTHERS
 
     @TypeConverter
     fun fromType(value: ItemType): String = value.name
 
     @TypeConverter
-    fun fromUnitString(value: String): MeasurementUnit = MeasurementUnit.valueOf(value)
+    fun fromUnitString(value: String): MeasurementUnit =
+        MeasurementUnit.entries.firstOrNull { it.name == value } ?: MeasurementUnit.CM
 
     @TypeConverter
     fun fromUnit(value: MeasurementUnit): String = value.name

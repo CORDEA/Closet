@@ -36,4 +36,16 @@ class ThumbnailRepositoryTest {
 
         assertThat(other.exists()).isTrue()
     }
+
+    @Test
+    fun `insert fails and leaves no file when the image can't be read`() = runTest {
+        val before = context.filesDir.list().orEmpty().toSet()
+
+        val result = runCatching {
+            repository.insert(Uri.fromFile(File(context.cacheDir, "missing.jpg")))
+        }
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(context.filesDir.list().orEmpty().toSet()).isEqualTo(before)
+    }
 }

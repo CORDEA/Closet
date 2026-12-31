@@ -11,7 +11,7 @@ class ItemTest {
 
         assertThat(values[ItemAttribute.BUST]).isEqualTo("1234.5")
         assertThat(values[ItemAttribute.LENGTH]).isEqualTo("2")
-        assertThat(values[ItemAttribute.HIP]).isEqualTo("0")
+        assertThat(values[ItemAttribute.HIP]).isEqualTo("")
         assertThat(values[ItemAttribute.BUST]?.toFloatOrNull()).isEqualTo(1234.5f)
     }
 }

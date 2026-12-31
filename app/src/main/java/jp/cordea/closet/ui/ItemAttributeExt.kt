@@ -77,6 +77,6 @@ fun ItemAttribute.toKeyboardType(): KeyboardType {
         LEG_OPENING,
         KNEE,
         THIGH,
-        HEAD_CIRCUMFERENCE -> KeyboardType.Number
+        HEAD_CIRCUMFERENCE -> KeyboardType.Decimal
     }
 }

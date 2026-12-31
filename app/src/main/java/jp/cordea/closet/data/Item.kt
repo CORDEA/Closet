@@ -7,8 +7,6 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Date
 
-private val formatter = NumberFormat.getInstance()
-
 @Entity
 data class Item(
     @PrimaryKey val id: String,
@@ -41,13 +39,19 @@ data class Item(
     @ColumnInfo(name = "unit", defaultValue = "CM") val unit: MeasurementUnit = MeasurementUnit.CM
 ) {
     /** Values for display. Measurements are formatted for the device locale, e.g. "1.234,5". */
-    fun asMap(): Map<ItemAttribute, String> = toMap { formatter.format(it) }
+    fun asMap(): Map<ItemAttribute, String> {
+        // A new instance per call: NumberFormat isn't thread-safe and the locale can change.
+        val formatter = NumberFormat.getInstance()
+        return toMap { formatter.format(it) }
+    }
 
     /**
      * Values for the edit form. Measurements are plain numbers, e.g. "1234.5",
      * so that they parse back with [String.toFloatOrNull] whatever the locale.
+     * 0 means "not measured" and is left empty, as it is saved back as 0.
      */
-    fun asEditableMap(): Map<ItemAttribute, String> = toMap { it.toPlainString() }
+    fun asEditableMap(): Map<ItemAttribute, String> =
+        toMap { if (it == 0f) "" else it.toPlainString() }
 
     // Inline so that it is not a separate call (tests mock Item and call the original asMap).
     private inline fun toMap(formatMeasurement: (Float) -> String): Map<ItemAttribute, String> =

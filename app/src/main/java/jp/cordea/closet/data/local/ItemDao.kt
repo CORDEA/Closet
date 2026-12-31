@@ -12,10 +12,7 @@ interface ItemDao {
     @Query("SELECT * FROM item")
     suspend fun findAll(): List<Item>
 
-    @Query("SELECT * FROM item WHERE type = :type")
-    suspend fun findByType(type: ItemType): List<Item>
-
-    @Query("SELECT * FROM item WHERE title LIKE :title AND type IN (:types)")
+    @Query("SELECT * FROM item WHERE title LIKE :title ESCAPE '\\' AND type IN (:types)")
     suspend fun findBy(title: String, types: Set<ItemType>): List<Item>
 
     @Query("SELECT * FROM item WHERE id = :id")
