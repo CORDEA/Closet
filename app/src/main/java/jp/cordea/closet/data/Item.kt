@@ -3,6 +3,7 @@ package jp.cordea.closet.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Date
 
@@ -39,28 +40,41 @@ data class Item(
     // Added in DB version 2. Items saved before that were entered in centimeters.
     @ColumnInfo(name = "unit", defaultValue = "CM") val unit: MeasurementUnit = MeasurementUnit.CM
 ) {
-    fun asMap(): Map<ItemAttribute, String> {
-        return mapOf(
+    /** Values for display. Measurements are formatted for the device locale, e.g. "1.234,5". */
+    fun asMap(): Map<ItemAttribute, String> = toMap { formatter.format(it) }
+
+    /**
+     * Values for the edit form. Measurements are plain numbers, e.g. "1234.5",
+     * so that they parse back with [String.toFloatOrNull] whatever the locale.
+     */
+    fun asEditableMap(): Map<ItemAttribute, String> = toMap { it.toPlainString() }
+
+    // Inline so that it is not a separate call (tests mock Item and call the original asMap).
+    private inline fun toMap(formatMeasurement: (Float) -> String): Map<ItemAttribute, String> =
+        mapOf(
             ItemAttribute.TITLE to title,
             ItemAttribute.DESCRIPTION to description,
             ItemAttribute.MATERIAL to material,
             ItemAttribute.SIZE to size,
-            ItemAttribute.BUST to formatter.format(bust),
-            ItemAttribute.LENGTH to formatter.format(length),
-            ItemAttribute.HEIGHT to formatter.format(height),
-            ItemAttribute.WIDTH to formatter.format(width),
-            ItemAttribute.DEPTH to formatter.format(depth),
-            ItemAttribute.WAIST to formatter.format(waist),
-            ItemAttribute.HIP to formatter.format(hip),
-            ItemAttribute.SLEEVE_LENGTH to formatter.format(sleeveLength),
-            ItemAttribute.SHOULDER_WIDTH to formatter.format(shoulderWidth),
-            ItemAttribute.NECK_SIZE to formatter.format(neckSize),
-            ItemAttribute.INSEAM to formatter.format(inseam),
-            ItemAttribute.RISE to formatter.format(rise),
-            ItemAttribute.LEG_OPENING to formatter.format(legOpening),
-            ItemAttribute.KNEE to formatter.format(knee),
-            ItemAttribute.THIGH to formatter.format(thigh),
-            ItemAttribute.HEAD_CIRCUMFERENCE to formatter.format(headCircumference),
+            ItemAttribute.BUST to formatMeasurement(bust),
+            ItemAttribute.LENGTH to formatMeasurement(length),
+            ItemAttribute.HEIGHT to formatMeasurement(height),
+            ItemAttribute.WIDTH to formatMeasurement(width),
+            ItemAttribute.DEPTH to formatMeasurement(depth),
+            ItemAttribute.WAIST to formatMeasurement(waist),
+            ItemAttribute.HIP to formatMeasurement(hip),
+            ItemAttribute.SLEEVE_LENGTH to formatMeasurement(sleeveLength),
+            ItemAttribute.SHOULDER_WIDTH to formatMeasurement(shoulderWidth),
+            ItemAttribute.NECK_SIZE to formatMeasurement(neckSize),
+            ItemAttribute.INSEAM to formatMeasurement(inseam),
+            ItemAttribute.RISE to formatMeasurement(rise),
+            ItemAttribute.LEG_OPENING to formatMeasurement(legOpening),
+            ItemAttribute.KNEE to formatMeasurement(knee),
+            ItemAttribute.THIGH to formatMeasurement(thigh),
+            ItemAttribute.HEAD_CIRCUMFERENCE to formatMeasurement(headCircumference),
         )
-    }
 }
+
+/** e.g. 2f -> "2", 1.1f -> "1.1", never an exponent or a grouping separator. */
+private fun Float.toPlainString(): String =
+    if (isFinite()) BigDecimal(toString()).stripTrailingZeros().toPlainString() else toString()

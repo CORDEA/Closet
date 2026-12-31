@@ -3,6 +3,7 @@ package jp.cordea.closet.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import jp.cordea.closet.data.Item
 import jp.cordea.closet.data.ItemType
 import jp.cordea.closet.repository.ItemRepository
 import jp.cordea.closet.repository.ItemTypeRepository
@@ -35,13 +36,14 @@ class HomeViewModel @Inject constructor(
     private val selectedType = MutableStateFlow<ItemType?>(null)
     private val retry = Channel<Unit>()
 
+    /** null when loading failed. Errors are caught per load so that [onReload] can retry. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val items = retry.receiveAsFlow()
         .onStart { emit(Unit) }
         .flatMapLatest {
             flow {
                 emit(itemRepository.findAll())
-            }.map { items ->
+            }.map<List<Item>, List<HomeItem>?> { items ->
                 items.map {
                     HomeItem(
                         it.id,
@@ -51,6 +53,8 @@ class HomeViewModel @Inject constructor(
                         it.type
                     )
                 }
+            }.catch {
+                emit(null)
             }
         }
 
@@ -128,9 +132,10 @@ class HomeViewModel @Inject constructor(
                 Pair(tags, showTags)
             }
         ) { items, search, types, tags ->
+            val loadedItems = items.first ?: return@combine HomeUiState(LoadingState.FAILED)
             HomeUiState(
                 state = LoadingState.LOADED,
-                items = items.first,
+                items = loadedItems,
                 selectedType = items.second,
                 searchResult = search.third,
                 searchQuery = search.first,
@@ -140,8 +145,6 @@ class HomeViewModel @Inject constructor(
                 types = types.first,
                 showTypes = types.second
             )
-        }.catch {
-            emit(HomeUiState(LoadingState.FAILED))
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),

@@ -89,7 +89,7 @@ class AddItemVieModelTest {
             every { sleeveLength } returns 3f
             every { shoulderWidth } returns 4f
             every { neckSize } returns 5f
-            every { asMap() } answers { callOriginal() }
+            every { asEditableMap() } answers { callOriginal() }
         }
         coEvery { itemRepository.find("1") } returns item
 
@@ -292,7 +292,7 @@ class AddItemVieModelTest {
             every { tags } returns emptyList()
             every { unit } returns MeasurementUnit.INCH
             every { createdAt } returns Date(1000000)
-            every { asMap() } answers { callOriginal() }
+            every { asEditableMap() } answers { callOriginal() }
         }
         coEvery { itemRepository.find("1") } returns item
         every {
@@ -362,6 +362,77 @@ class AddItemVieModelTest {
             // Values are kept as entered, not converted.
             assertThat(slot.captured.bust).isEqualTo(21f)
             assertThat(slot.captured.unit).isEqualTo(MeasurementUnit.INCH)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `tapping save twice adds the item once`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns "TOPS"
+        every { savedStateHandle.get<String>("id") } returns ""
+        coEvery { itemRepository.insert(any()) } returns Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onTextChanged(ItemAttribute.TITLE, "title")
+        viewModel.onAddClicked()
+        viewModel.onAddClicked()
+
+        try {
+            coVerify(exactly = 1) { itemRepository.insert(any()) }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `save can be retried after a failure`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns "TOPS"
+        every { savedStateHandle.get<String>("id") } returns ""
+        coEvery { itemRepository.insert(any()) } throws IllegalStateException() andThen Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onTextChanged(ItemAttribute.TITLE, "title")
+        viewModel.onAddClicked()
+        viewModel.onAddClicked()
+
+        try {
+            coVerify(exactly = 2) { itemRepository.insert(any()) }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `a comma is taken as the decimal separator`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        every { savedStateHandle.get<String>("type") } returns "TOPS"
+        every { savedStateHandle.get<String>("id") } returns ""
+        coEvery { itemRepository.insert(any()) } returns Unit
+
+        val viewModel = AddItemViewModel(savedStateHandle, itemRepository, thumbnailRepository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onTextChanged(ItemAttribute.TITLE, "title")
+        viewModel.onTextChanged(ItemAttribute.BUST, "12,")
+        viewModel.onTextChanged(ItemAttribute.BUST, "12,5")
+        viewModel.onAddClicked()
+
+        try {
+            val state = viewModel.state.value as AddItemUiState.Loaded
+            assertThat(state.values[ItemAttribute.BUST]).isEqualTo("12.5")
+            val slot = slot<Item>()
+            coVerify(exactly = 1) { itemRepository.insert(capture(slot)) }
+            assertThat(slot.captured.bust).isEqualTo(12.5f)
         } finally {
             Dispatchers.resetMain()
         }

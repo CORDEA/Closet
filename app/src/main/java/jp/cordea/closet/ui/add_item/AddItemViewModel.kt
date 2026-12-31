@@ -68,7 +68,7 @@ class AddItemViewModel @Inject constructor(
                     AddItemUiState.Loaded(
                         type = it.type,
                         imagePath = it.imagePath,
-                        values = it.asMap(),
+                        values = it.asEditableMap(),
                         tags = it.tags,
                         unit = it.unit
                     ) as AddItemUiState
@@ -124,10 +124,13 @@ class AddItemViewModel @Inject constructor(
 
     private var initialItem: Item? = null
     private var thumbnail: Uri? = null
+    private var isSaving = false
 
-    fun onTextChanged(attribute: ItemAttribute, value: String) {
-        val type = attribute.toKeyboardType()
-        if (type == KeyboardType.Number && value.isNotEmpty() && value.toDoubleOrNull() == null) {
+    fun onTextChanged(attribute: ItemAttribute, input: String) {
+        val isNumber = attribute.toKeyboardType() == KeyboardType.Number
+        // Keyboards in many locales type "," as the decimal separator. Keep "." so it parses.
+        val value = if (isNumber) input.replace(',', '.') else input
+        if (isNumber && value.isNotEmpty() && value.toDoubleOrNull() == null) {
             return
         }
         val state = state.value
@@ -158,6 +161,8 @@ class AddItemViewModel @Inject constructor(
     }
 
     fun onAddClicked() {
+        // A second tap while saving would insert the item twice.
+        if (isSaving) return
         val state = state.value
         require(state is AddItemUiState.Loaded)
         val title = state.values[ItemAttribute.TITLE] ?: ""
@@ -215,6 +220,7 @@ class AddItemViewModel @Inject constructor(
             tags = state.tags,
             unit = state.unit
         )
+        isSaving = true
         viewModelScope.launch {
             runCatching {
                 if (initialItem == null) {
@@ -223,8 +229,10 @@ class AddItemViewModel @Inject constructor(
                     itemRepository.update(item)
                 }
             }.onFailure {
+                isSaving = false
                 hasAddingError.value = true
             }.onSuccess {
+                // isSaving stays true: the screen is closing.
                 isHomeOpen.value = true
             }
         }

@@ -99,4 +99,33 @@ class HomeViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `reload after an error`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        val item = mockk<Item> {
+            every { id } returns "1"
+            every { title } returns "title1"
+            every { imagePath } returns "image1"
+            every { tags } returns emptyList()
+            every { type } returns ItemType.TOPS
+        }
+        coEvery { itemRepository.findAll() } throws IllegalArgumentException() andThen listOf(item)
+
+        val viewModel = HomeViewModel(itemRepository, itemTypeRepository, tagRepository)
+        val results = mutableListOf<HomeUiState>()
+        backgroundScope.launch(testDispatcher) { viewModel.state.toList(results) }
+
+        try {
+            assertThat(results.last().state).isEqualTo(LoadingState.FAILED)
+
+            viewModel.onReload()
+
+            assertThat(results.last().state).isEqualTo(LoadingState.LOADED)
+            assertThat(results.last().items.map { it.id }).containsExactly("1")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 }

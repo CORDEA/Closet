@@ -23,7 +23,16 @@ class ThumbnailRepository @Inject constructor(
         return File(context.filesDir, id).absolutePath
     }
 
-    fun delete(url: String) {
-        context.deleteFile(url)
+    /**
+     * Deletes a thumbnail saved by [insert]. [path] is the absolute path [insert] returned;
+     * Context.deleteFile can't be used here, as it takes a bare file name and throws on a path.
+     * Paths outside the app's files directory are ignored.
+     */
+    fun delete(path: String) {
+        if (path.isBlank()) return
+        val file = File(path)
+        if (file.parentFile?.canonicalFile == context.filesDir.canonicalFile) {
+            file.delete()
+        }
     }
 }

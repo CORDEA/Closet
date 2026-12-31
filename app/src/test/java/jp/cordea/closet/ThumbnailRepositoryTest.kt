@@ -1,0 +1,38 @@
+package jp.cordea.closet
+
+import android.content.Context
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import jp.cordea.closet.repository.ThumbnailRepository
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+class ThumbnailRepositoryTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val repository = ThumbnailRepository(context)
+
+    @Test
+    fun `delete removes a thumbnail saved by insert`() {
+        val source = File(context.cacheDir, "source.jpg").apply { writeText("image") }
+
+        val path = repository.insert(Uri.fromFile(source))
+        assertThat(File(path).readText()).isEqualTo("image")
+
+        repository.delete(path)
+        assertThat(File(path).exists()).isFalse()
+    }
+
+    @Test
+    fun `delete ignores files outside the files directory`() {
+        val other = File(context.cacheDir, "other.jpg").apply { writeText("image") }
+
+        repository.delete(other.absolutePath)
+        repository.delete("")
+
+        assertThat(other.exists()).isTrue()
+    }
+}

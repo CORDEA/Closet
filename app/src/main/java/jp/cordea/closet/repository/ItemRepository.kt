@@ -16,7 +16,8 @@ class ItemRepository @Inject constructor(
 
     suspend fun findBy(title: String, types: Set<ItemType>, tags: Set<String>): List<Item> =
         withContext(Dispatchers.IO) {
-            val items = dao.findBy(title, types)
+            // No type selected means no type filter. `type IN ()` would match no row.
+            val items = dao.findBy(title, types.ifEmpty { ItemType.entries.toSet() })
             items.filter { it.tags.containsAll(tags) }
         }
 
