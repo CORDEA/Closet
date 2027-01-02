@@ -82,6 +82,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import jp.cordea.closet.R
@@ -126,7 +129,14 @@ fun Home(navController: NavController, viewModel: HomeViewModel) {
             colors = searchBarColors()
         )
     }
-    ExpandedSearch(navController, viewModel, state, searchBarState, searchInputField)
+    // The full-screen search is drawn in a window of its own, above every destination. While
+    // Home is not resumed (during the transition to another screen, or while a predictive back
+    // gesture reveals Home again) it would cover that screen and take over the back gesture,
+    // so it is shown only once Home is the resumed destination.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
+        ExpandedSearch(navController, viewModel, state, searchBarState, searchInputField)
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
