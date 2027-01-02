@@ -538,20 +538,24 @@ private fun Item(item: HomeItem, onClick: () -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = buildList {
-                add(item.type.toLocalizedString())
-                if (item.tags.isNotEmpty()) add(item.tags.joinToString())
-            }.joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // The card is clipped to rounded corners for the ripple; the padding keeps the text
+        // clear of the bottom corners, which would otherwise cut into it.
+        Column(modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = buildList {
+                    add(item.type.toLocalizedString())
+                    if (item.tags.isNotEmpty()) add(item.tags.joinToString())
+                }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
