@@ -82,9 +82,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import jp.cordea.closet.R
@@ -129,14 +126,14 @@ fun Home(navController: NavController, viewModel: HomeViewModel) {
             colors = searchBarColors()
         )
     }
-    // The full-screen search is drawn in a window of its own, above every destination. While
-    // Home is not resumed (during the transition to another screen, or while a predictive back
-    // gesture reveals Home again) it would cover that screen and take over the back gesture,
-    // so it is shown only once Home is the resumed destination.
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
-        ExpandedSearch(navController, viewModel, state, searchBarState, searchInputField)
-    }
+    ExpandedSearch(
+        navController,
+        viewModel,
+        state,
+        searchBarState,
+        textFieldState,
+        searchInputField
+    )
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
@@ -331,7 +328,10 @@ private fun searchInputField(
     }
 }
 
-/** The full-screen search, shown when the search bar is expanded. */
+/**
+ * The full-screen search, shown when the search bar is expanded. Opening a result collapses it
+ * and clears [textFieldState], so back from the details returns to Home.
+ */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 private fun ExpandedSearch(
@@ -339,8 +339,10 @@ private fun ExpandedSearch(
     viewModel: HomeViewModel,
     state: HomeUiState,
     searchBarState: SearchBarState,
+    textFieldState: TextFieldState,
     inputField: @Composable () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     ExpandedFullScreenSearchBar(
         state = searchBarState,
         inputField = inputField,
@@ -408,7 +410,15 @@ private fun ExpandedSearch(
             }
             items(state.searchResult) {
                 SearchResult(it) {
-                    navController.navigate("item-details/${it.id}")
+                    // Opening a result ends the search, as closing it does: back from the details
+                    // then returns to Home, not to the search. The search is collapsed at once,
+                    // before navigating, since it is drawn in a window of its own, above every
+                    // destination, and would otherwise cover the details screen.
+                    scope.launch {
+                        textFieldState.clearText()
+                        searchBarState.snapTo(0f)
+                        navController.navigate("item-details/${it.id}")
+                    }
                 }
             }
         }
