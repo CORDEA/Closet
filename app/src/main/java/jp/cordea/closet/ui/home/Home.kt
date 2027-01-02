@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -56,6 +55,7 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.SearchBarState
@@ -72,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -79,6 +80,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
@@ -102,18 +104,31 @@ fun Home(navController: NavController, viewModel: HomeViewModel) {
         }
     }
     val state by viewModel.state.collectAsState()
+    val searchBarState = rememberSearchBarState()
+    val textFieldState = rememberTextFieldState(initialText = state.searchQuery)
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .collect(viewModel::onSearchQueryChanged)
+    }
+    val searchInputField = searchInputField(searchBarState, textFieldState)
+    val top = @Composable {
+        Header(
+            itemCount = state.items.size,
+            showCount = state.state == LoadingState.LOADED,
+            onSettingsClick = { navController.navigate("settings") }
+        )
+        SearchBar(
+            state = searchBarState,
+            inputField = searchInputField,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            colors = searchBarColors()
+        )
+    }
+    ExpandedSearch(navController, viewModel, state, searchBarState, searchInputField)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Column(modifier = Modifier.statusBarsPadding()) {
-                Header(
-                    itemCount = state.items.size,
-                    showCount = state.state == LoadingState.LOADED,
-                    onSettingsClick = { navController.navigate("settings") }
-                )
-                Search(navController, viewModel, state)
-            }
-        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -138,64 +153,80 @@ fun Home(navController: NavController, viewModel: HomeViewModel) {
         },
     ) { padding ->
         val layoutDirection = LocalLayoutDirection.current
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
+        // With no top bar, the Scaffold's top padding is the status bar inset.
+        val containerModifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = padding.calculateStartPadding(layoutDirection),
+                end = padding.calculateEndPadding(layoutDirection),
+            )
+        if (state.state == LoadingState.LOADED && state.items.isNotEmpty()) {
+            // The header and the search bar are part of the grid, so they scroll with the items,
+            // and the grid draws edge to edge: its items scroll on under the status bar.
+            LazyVerticalGrid(
+                modifier = containerModifier,
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(
                     top = padding.calculateTopPadding(),
-                    start = padding.calculateStartPadding(layoutDirection),
-                    end = padding.calculateEndPadding(layoutDirection),
-                )
-        ) {
-            when (state.state) {
-                LoadingState.FAILED -> Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(stringResource(R.string.load_failure_body))
-                    Spacer(Modifier.height(32.dp))
-                    Button(onClick = viewModel::onReload) {
-                        Text(stringResource(R.string.load_failure_button))
+                    start = 20.dp,
+                    end = 20.dp,
+                    bottom = 96.dp + padding.calculateBottomPadding()
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = "top") {
+                    Column {
+                        top()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TypeFilter(
+                            counts = state.typeCounts,
+                            selected = state.activeType,
+                            onSelect = viewModel::onTypeFilterSelected,
+                            edgePadding = 20.dp
+                        )
                     }
                 }
-
-                LoadingState.LOADED -> if (state.items.isEmpty()) {
-                    Text(
-                        modifier = Modifier.align(Alignment.Center),
-                        text = stringResource(R.string.home_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(
-                            top = 16.dp,
-                            start = 20.dp,
-                            end = 20.dp,
-                            bottom = 96.dp + padding.calculateBottomPadding()
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            TypeFilter(
-                                counts = state.typeCounts,
-                                selected = state.activeType,
-                                onSelect = viewModel::onTypeFilterSelected
-                            )
-                        }
-                        items(state.visibleItems, key = { it.id }) {
-                            Item(it) {
-                                navController.navigate("item-details/${it.id}")
+                items(state.visibleItems, key = { it.id }) {
+                    Item(it) {
+                        navController.navigate("item-details/${it.id}")
+                    }
+                }
+            }
+        } else {
+            Column(modifier = containerModifier.padding(top = padding.calculateTopPadding())) {
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    top()
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    when (state.state) {
+                        LoadingState.FAILED -> Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(stringResource(R.string.load_failure_body))
+                            Spacer(Modifier.height(32.dp))
+                            Button(onClick = viewModel::onReload) {
+                                Text(stringResource(R.string.load_failure_button))
                             }
                         }
+
+                        LoadingState.LOADED -> Text(
+                            modifier = Modifier.align(Alignment.Center),
+                            text = stringResource(R.string.home_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        LoadingState.LOADING -> CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.Center)
+                        )
                     }
                 }
-
-                LoadingState.LOADING -> CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
-                )
             }
         }
     }
@@ -206,7 +237,7 @@ private fun Header(itemCount: Int, showCount: Boolean, onSettingsClick: () -> Un
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
+            .padding(top = 20.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -240,25 +271,26 @@ private fun Header(itemCount: Int, showCount: Boolean, onSettingsClick: () -> Un
     }
 }
 
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun searchBarColors() = SearchBarDefaults.colors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+)
+
 /**
- * The collapsed search bar, and the full-screen search shown when it is expanded.
- * The query lives in the text field and is passed on to the ViewModel, which searches with it;
+ * The search input field, shared by the collapsed search bar and the full-screen search.
+ * The query lives in [textFieldState] and is passed on to the ViewModel, which searches with it;
  * whether the search is expanded lives in [SearchBarState] and survives configuration changes.
+ * Both are kept by [Home], since the collapsed bar scrolls with the grid and can leave composition.
  */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-private fun Search(navController: NavController, viewModel: HomeViewModel, state: HomeUiState) {
-    val searchBarState = rememberSearchBarState()
-    val textFieldState = rememberTextFieldState(initialText = state.searchQuery)
+@OptIn(ExperimentalMaterial3Api::class)
+private fun searchInputField(
+    searchBarState: SearchBarState,
+    textFieldState: TextFieldState
+): @Composable () -> Unit {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .collect(viewModel::onSearchQueryChanged)
-    }
-    val colors = SearchBarDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-    )
-    val inputField = @Composable {
+    return {
         SearchBarDefaults.InputField(
             textFieldState = textFieldState,
             searchBarState = searchBarState,
@@ -287,19 +319,22 @@ private fun Search(navController: NavController, viewModel: HomeViewModel, state
             }
         )
     }
-    SearchBar(
-        state = searchBarState,
-        inputField = inputField,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-        colors = colors
-    )
+}
+
+/** The full-screen search, shown when the search bar is expanded. */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private fun ExpandedSearch(
+    navController: NavController,
+    viewModel: HomeViewModel,
+    state: HomeUiState,
+    searchBarState: SearchBarState,
+    inputField: @Composable () -> Unit
+) {
     ExpandedFullScreenSearchBar(
         state = searchBarState,
         inputField = inputField,
-        colors = colors
+        colors = searchBarColors()
     ) {
         if (state.showTags) {
             TagsController(
@@ -374,9 +409,27 @@ private fun Search(navController: NavController, viewModel: HomeViewModel, state
 private fun TypeFilter(
     counts: Map<ItemType, Int>,
     selected: ItemType?,
-    onSelect: (ItemType?) -> Unit
+    onSelect: (ItemType?) -> Unit,
+    edgePadding: Dp
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(
+        modifier = Modifier.layout { measurable, constraints ->
+            // Widen the row past the parent's horizontal padding, so the chips scroll out at the
+            // screen edges; contentPadding keeps the first and last chip aligned with the grid.
+            val extra = (edgePadding * 2).roundToPx()
+            val placeable = measurable.measure(
+                constraints.copy(
+                    minWidth = constraints.minWidth + extra,
+                    maxWidth = constraints.maxWidth + extra
+                )
+            )
+            layout(constraints.maxWidth, placeable.height) {
+                placeable.place(-extra / 2, 0)
+            }
+        },
+        contentPadding = PaddingValues(horizontal = edgePadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         item {
             TypeChip(
                 label = stringResource(R.string.home_filter_all),
@@ -497,9 +550,7 @@ private fun Item(item: HomeItem, onClick: () -> Unit) {
                 if (item.tags.isNotEmpty()) add(item.tags.joinToString())
             }.joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
